@@ -6,6 +6,10 @@ Until `v1.0.0`, breaking changes between minor versions are possible. Each relea
 
 ## [Unreleased]
 
+### Added — Go SDK: `MarkAsReadResult`
+
+`mark_as_read` の `newly_marked` を返す。hub が返さない版なら `NewlyMarked` は nil。`MarkAsRead` の signature と動作は変わらない。
+
 ## [0.10.1] — 2026-09-20
 
 ### Fixed — Go SDK: unmarshal エラーの生 payload を truncate (issue #64) P1

@@ -295,6 +295,32 @@ func (c *Client) MarkAsRead(ctx context.Context, msgID string) error {
 	return nil
 }
 
+// MarkResult は mark_as_read の結果。
+type MarkResult struct {
+	// NewlyMarked は、この呼び出しが既読を付けたなら true、既に既読だったなら false。
+	// hub が返さない (newly_marked 未対応の版) なら nil。nil を false と同じに扱わないこと:
+	// 古い hub と組んだときに全便を「他者が取った」と誤認して捨てる。
+	NewlyMarked *bool
+}
+
+// MarkAsReadResult は MarkAsRead と同じ操作を行い、既読を付けたのがこの呼び出しかどうかを返す。
+// err が非 nil のとき、hub 側で既読になったかどうかは分からない (応答だけが失われた場合がある)。
+func (c *Client) MarkAsReadResult(ctx context.Context, msgID string) (MarkResult, error) {
+	args := map[string]any{"message_id": msgID}
+	text, err := c.callToolText(ctx, "mark_as_read", args)
+	if err != nil {
+		return MarkResult{}, fmt.Errorf("mark_as_read %s: %w", msgID, err)
+	}
+	var body struct {
+		NewlyMarked *bool `json:"newly_marked"`
+	}
+	if err := json.Unmarshal([]byte(text), &body); err != nil {
+		// 既読化は済んでいる。本文を読めないだけなので「不明」として返す。
+		return MarkResult{}, nil
+	}
+	return MarkResult{NewlyMarked: body.NewlyMarked}, nil
+}
+
 // GetThread は messageID が属する caused_by 鎖 (スレッド) を hub の get_thread で取得する。
 // messageID は鎖のどの便の ID でもよい (server が root に解決する)。
 //
