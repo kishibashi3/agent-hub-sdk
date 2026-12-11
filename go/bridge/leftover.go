@@ -113,7 +113,7 @@ func findLeftovers(runID string) []leftoverProc {
 		if err != nil || !hasEnvEntry(environ, want) {
 			continue
 		}
-		if isZombie(pid) {
+		if IsZombie(pid) {
 			continue
 		}
 		comm, _ := os.ReadFile(filepath.Join(dir, "comm"))
@@ -147,7 +147,7 @@ func collectLeftovers(runID string) []leftoverProc {
 		out = append(out, p)
 	}
 	for _, p := range first {
-		if !seen[p.PID] && !isZombie(p.PID) {
+		if !seen[p.PID] && !IsZombie(p.PID) {
 			seen[p.PID] = true
 			out = append(out, p)
 		}
@@ -165,8 +165,8 @@ func hasEnvEntry(environ, want []byte) bool {
 	return false
 }
 
-// isZombie は /proc/<pid>/stat の状態が Z (または読めない = もう無い) かを返す。
-func isZombie(pid int) bool {
+// IsZombie は /proc/<pid>/stat の状態が Z (または読めない = もう無い) かを返す。
+func IsZombie(pid int) bool {
 	data, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
 	if err != nil {
 		return true

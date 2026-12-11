@@ -41,7 +41,7 @@ func leftoverPIDs(procs []leftoverProc) map[int]bool {
 }
 
 func alive(pid int) bool {
-	return syscall.Kill(pid, 0) == nil && !isZombie(pid)
+	return syscall.Kill(pid, 0) == nil && !IsZombie(pid)
 }
 
 func TestFindLeftovers_OnlyThisRunsMark(t *testing.T) {
