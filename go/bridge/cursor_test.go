@@ -99,3 +99,21 @@ func TestCursor_LoadLegacyFile(t *testing.T) {
 		t.Error("same-ts message must not be dropped with a legacy cursor")
 	}
 }
+
+// 以前の版が 0o644 で作った cursor も、次の保存で 0o600 に直る (bridges#326)。
+func TestSaveCursor_FixesPermissionTo0600(t *testing.T) {
+	dir := t.TempDir()
+	tmpl := filepath.Join(dir, "cursor-%s.json")
+	path := CursorPath(tmpl, "k")
+	if err := os.WriteFile(path, []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	SaveCursor(tmpl, "k", CursorPos{TS: "2026-09-16T09:00:01.000Z"})
+	fi, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fi.Mode().Perm(); got != 0o600 {
+		t.Fatalf("mode = %o, want 600", got)
+	}
+}

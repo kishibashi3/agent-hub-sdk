@@ -109,9 +109,14 @@ func SaveCursor(template, key string, c CursorPos) {
 		slog.Warn("cursor: failed to marshal", "err", err)
 		return
 	}
-	if err := os.WriteFile(path, data, 0o644); err != nil {
+	// journal / deferred と同じく 0o600 で書く (bridges#326)。os.WriteFile は既存ファイルの
+	// パーミッションを変えないので、以前の版が 0o644 で作ったファイルも Chmod で 0o600 に直す。
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		slog.Warn("cursor: failed to save", "path", path, "err", err)
 		return
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		slog.Warn("cursor: failed to chmod", "path", path, "err", err)
 	}
 	slog.Debug("cursor: saved", "last_processed_at", c.TS, "ids_at_last_processed_at", len(c.IDs), "path", path)
 }
