@@ -54,7 +54,7 @@ func detachScopeWanted() bool {
 	return err == nil
 }
 
-func detachScopeName(id string) string { return detachScopePrefix + id + ".scope" }
+func DetachScopeName(id string) string { return detachScopePrefix + id + ".scope" }
 
 // userRuntimeDir は user manager の bus がある directory を返す。
 // system unit には XDG_RUNTIME_DIR が無いので、そのときは既定の場所にする。
@@ -68,7 +68,7 @@ func userRuntimeDir() string {
 // detachStopCommand は scope を止めるコマンドを返す。XDG_RUNTIME_DIR が無いシェル
 // (system unit の bridge が起動した claude 等) でもそのまま実行できる形にする。
 func detachStopCommand(id string) string {
-	return "XDG_RUNTIME_DIR=" + userRuntimeDir() + " systemctl --user stop " + detachScopeName(id)
+	return "XDG_RUNTIME_DIR=" + userRuntimeDir() + " systemctl --user stop " + DetachScopeName(id)
 }
 
 // moveSelfToScope は自分 (見届け役) を scope に移し、cgroup が変わったのを確かめて戻る。
@@ -85,7 +85,7 @@ func moveSelfToScope(id string) error {
 	if _, err := os.Stat(filepath.Join(runtimeDir, "bus")); err != nil {
 		return fmt.Errorf("no user bus (is linger enabled?): %w", err)
 	}
-	name := detachScopeName(id)
+	name := DetachScopeName(id)
 	props := []string{
 		"PIDs", "au", "1", strconv.Itoa(os.Getpid()),
 		"Description", "s", "agent-hub detach " + id,
@@ -195,7 +195,7 @@ func DescribeDetachScope(r *os.File, id string) string {
 	line = strings.TrimSpace(line)
 	switch {
 	case line == "ok":
-		return "unit: " + detachScopeName(id) + " (stop with: " + detachStopCommand(id) + ")\n"
+		return "unit: " + DetachScopeName(id) + " (stop with: " + detachStopCommand(id) + ")\n"
 	case strings.HasPrefix(line, "failed: "):
 		return "warning: not moved to a separate systemd scope; it stops if the bridge unit stops — " +
 			strings.TrimPrefix(line, "failed: ") + "\n"
