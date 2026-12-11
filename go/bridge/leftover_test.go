@@ -145,21 +145,6 @@ func captureLeftoverLogs(t *testing.T) *leftoverLogBuffer {
 	return &buf
 }
 
-func waitLeftoverPID(t *testing.T, path string) int {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if data, err := os.ReadFile(path); err == nil {
-			if pid, err := strconv.Atoi(strings.TrimSpace(string(data))); err == nil {
-				return pid
-			}
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatalf("child pid not written to %s", path)
-	return 0
-}
-
 func waitLeftoverGone(t *testing.T, pid int, within time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(within)
@@ -171,13 +156,6 @@ func waitLeftoverGone(t *testing.T, pid int, within time.Duration) {
 	}
 	_ = syscall.Kill(pid, syscall.SIGKILL)
 	t.Fatalf("process %d still alive", pid)
-}
-
-func requireLeftoverSetsid(t *testing.T) {
-	t.Helper()
-	if _, err := exec.LookPath("setsid"); err != nil {
-		t.Skip("setsid not available")
-	}
 }
 
 // ── runner の経路 ─────────────────────────────────────────────────────── //
