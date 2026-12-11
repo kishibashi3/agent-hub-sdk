@@ -103,6 +103,9 @@ func TestPendingDetachNotices_LostSupervisor(t *testing.T) {
 	if strings.Join(got, ",") != "a-dead,b-nopid-old,e-reused" {
 		t.Errorf("lost = %v", got)
 	}
+	if body := DetachNoticeBody(ns[0], now, dir); !strings.Contains(body, "result: LOST") {
+		t.Errorf("body:\n%s", body)
+	}
 }
 
 // 便は処理を流したときの依頼主に宛てて codex を起こし、prompt に結果と元の依頼を載せる。

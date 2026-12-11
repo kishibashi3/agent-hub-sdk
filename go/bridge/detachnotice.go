@@ -2,7 +2,7 @@
 //
 // 橋の層 (go/bridge) の detach の後半。便を作る側の純粋な部分 (結果の本文、元の依頼の節) と、
 // spool を見て 1 tick に 1 通だけ便を出す骨組みを置く。engine を起こす部分 (prompt の文面・
-// 実行・返信) は NoticeSink として bridge が差し込む。
+// 実行・返信) は DetachNoticeSink として bridge が差し込む。
 //
 // go/bridge は v0 の間は変わりうる。
 package bridge
@@ -21,13 +21,13 @@ import (
 	agenthub "github.com/kishibashi3/agent-hub-sdk/go"
 )
 
-// NoticeSink は便 1 通を engine に渡す側 (bridge が実装する)。
+// DetachNoticeSink は便 1 通を engine に渡す側 (bridge が実装する)。
 //
 // n の印 (<id>.notified) は DeliverDetachNotices が付けてから呼ぶ。unmark は印を外す関数で、
 // 停止で便のターンが返信なしに中断されるときは、中断通知の送信前に呼ぶ (bridges#437:
 // SIGKILL までの猶予を稼ぎ、次の起動で出し直せるようにする)。
 // interrupted が true なら、停止で返信なしに中断されたことを表す。
-type NoticeSink interface {
+type DetachNoticeSink interface {
 	DeliverNotice(ctx context.Context, n DetachNotice, unmark func()) (interrupted bool, err error)
 }
 
@@ -37,7 +37,7 @@ type NoticeSink interface {
 // 便を出す前に印を排他作成で付ける。engine のターンが途中で落ちても同じ便を二度出さない。
 // 印を付けた後、engine を起こす前に bridge がクラッシュした場合は外す機会が無く、その便は出ない
 // (出力と終了の記録は spool に残る)。
-func DeliverDetachNotices(ctx context.Context, dir string, sink NoticeSink) {
+func DeliverDetachNotices(ctx context.Context, dir string, sink DetachNoticeSink) {
 	if dir == "" {
 		return
 	}
@@ -56,6 +56,8 @@ func DeliverDetachNotices(ctx context.Context, dir string, sink NoticeSink) {
 		}
 		interrupted, err := sink.DeliverNotice(ctx, n, func() { UnmarkDetachNotified(dir, id) })
 		if interrupted {
+			// sink が unmark を呼び忘れても出し直せるよう、ここでも外す (2 回目の Remove は害がない)。
+			UnmarkDetachNotified(dir, id)
 			slog.Info("[detach] notice interrupted by shutdown — will retry after restart", "id", id)
 		} else if err != nil {
 			slog.Error("[detach] notice handling error", "id", id, "err", err)
@@ -78,17 +80,17 @@ func DetachResultLabel(n DetachNotice) string {
 	}
 }
 
-// NoticeMessageID は便に使う message ID。処理を流したときの依頼の ID があればそれを使う
+// DetachNoticeMessageID は便に使う message ID。処理を流したときの依頼の ID があればそれを使う
 // (返信の caused_by・自動エラー返信がその依頼につながるように)。
-func NoticeMessageID(n DetachNotice) string {
+func DetachNoticeMessageID(n DetachNotice) string {
 	if n.Record.CausedBy != "" {
 		return n.Record.CausedBy
 	}
 	return "detach-" + n.Record.ID
 }
 
-// body は便の本文 (処理の結果)。detachDir は spool の位置 (issue #437)。
-func NoticeBody(n DetachNotice, now time.Time, detachDir string) string {
+// DetachNoticeBody は便の本文 (処理の結果)。detachDir は spool の位置 (issue #437)。
+func DetachNoticeBody(n DetachNotice, now time.Time, detachDir string) string {
 	r := n.Record
 	var b strings.Builder
 	fmt.Fprintf(&b, "detach id: %s\n", r.ID)
@@ -138,15 +140,15 @@ func NoticeBody(n DetachNotice, now time.Time, detachDir string) string {
 	return b.String()
 }
 
-// DetachOriginMaxChars は「元の依頼」に載せる本文の上限 (rune 数)。
+// DetachOriginMaxChars は「元の依頼」に載せる本文の上限 (byte 数。Truncate は byte 長で切り、UTF-8 の文字境界まで戻す)。
 const DetachOriginMaxChars = DefaultThreadMaxChars
 
 // FetchDetachOrigin は処理を流したときの依頼 (causedBy) を hub の get_thread で引き、便の prompt に
 // 添える「元の依頼」の節を返す。便のターンは処理を流したときの会話を引き継いでいるとは限らない
-// ので、これが無いと codex は何の作業の続きかを知らない。文脈の段 2 (stage=thread) なら、同じ鎖の前の便も同じ
+// ので、これが無いと engine は何の作業の続きかを知らない。文脈の段 2 (stage=thread) なら、同じ鎖の前の便も同じ
 // get_thread の結果から添える (hub を呼ぶのは 1 回)。
 //
-// 引けなかったときは、codex に get_thread で引くよう指示する節を返す (便は止めない)。
+// 引けなかったときは、engine に get_thread で引くよう指示する節を返す (便は止めない)。
 func FetchDetachOrigin(ctx context.Context, f ThreadFetcher, causedBy string, stage ContextStage, tc ThreadContextConfig) string {
 	const head = "【元の依頼】\n"
 	if causedBy == "" {
@@ -158,7 +160,7 @@ func FetchDetachOrigin(ctx context.Context, f ThreadFetcher, causedBy string, st
 	th, err := f.GetThread(fctx, causedBy, ThreadFetchLimit)
 	cancel()
 	if err != nil {
-		slog.Warn("[detach] origin fetch failed — asking codex to fetch it", "caused_by", causedBy, "err", err)
+		slog.Warn("[detach] origin fetch failed — asking the engine to fetch it", "caused_by", causedBy, "err", err)
 		return head + "元の依頼を hub から引けませんでした。" + howTo
 	}
 	var orig *agenthub.Message
@@ -169,7 +171,7 @@ func FetchDetachOrigin(ctx context.Context, f ThreadFetcher, causedBy string, st
 		}
 	}
 	if orig == nil {
-		slog.Warn("[detach] origin not in get_thread result — asking codex to fetch it", "caused_by", causedBy)
+		slog.Warn("[detach] origin not in get_thread result — asking the engine to fetch it", "caused_by", causedBy)
 		return head + "元の依頼が get_thread の結果に見つかりませんでした。" + howTo
 	}
 	var b strings.Builder
