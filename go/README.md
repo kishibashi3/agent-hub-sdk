@@ -163,3 +163,35 @@ thread-context stage, process-tree handling). It uses only the public API of pac
 - [agent-hub server](https://github.com/kishibashi3/agent-hub)
 - [Python SDK](../python/)
 - [TypeScript SDK](../js/)
+
+## `go/bridge` — 橋の層 (v0)
+
+`github.com/kishibashi3/agent-hub-sdk/go/bridge` は、agent-hub の「橋」(engine を subprocess で回して
+hub の便を処理させる常駐物) に共通する部品を置く層です。核の package `agenthub` の公開 API だけを使い、
+核は `go/bridge` を知りません。設計は [agent-hub-bridges#572](https://github.com/kishibashi3/agent-hub-bridges/issues/572)、
+作業は [agent-hub-sdk#99](https://github.com/kishibashi3/agent-hub-sdk/issues/99) を参照してください。
+
+> **`go/bridge` は v0 の間は変わりうる。** 利用者は SDK の版を tag で固定してください。
+> 型・関数の名前や引数は、次の版で変わることがあります。
+
+置いてあるもの:
+
+- 配送: push・pull の選択 (`ResolveDelivery`)、claim と `newly_marked` (`Claim*`)、cursor (`LoadCursor`・`SaveCursor`)
+- 状態: journal、statefile
+- 文脈: 文脈の段 (`ContextStage`)、thread の文脈 (`FetchThreadContext`)
+- プロセス: proctree (`StartProcess`・`KillProcessTree`)、leftover の回収 (`ReapLeftovers`)
+- detach: `detach`・`detach-run` サブコマンド (`RunSubcommand`)、spool の走査、便の本文 (`DetachNoticeBody`)、
+  便を出す骨組み (`DeliverDetachNotices`。engine を起こす側は `DetachNoticeSink` を実装して差し込む)
+- 計測の差し込み口: `TurnObserver`・`TurnResult`・`ToolUse`。何もしない既定は `NopTurnObserver`
+
+置いていないもの (今は bridge 側が持つ): `Engine` interface (ターンのループを SDK が持つ時に入れる。M2 か M4)、
+失敗の分類・再試行・休眠 (M2)。
+
+### otel は別 module
+
+SDK の go module (`go/go.mod`) は、他の module に依存しません (require が 0 件)。**この性質を保つため、
+otel には依存せず、`TurnObserver` の otel 実装は別 module の `go/bridge/otel`
+(`github.com/kishibashi3/agent-hub-sdk/go/bridge/otel`) に置きます。** 依存の向きは「otel の module → SDK の go module」
+の一方向です。tag は SDK の go module が `go/vX.Y.Z`、otel の module が `go/bridge/otel/vX.Y.Z` の別の系列で、
+SDK の go module を先に tag してから otel の module を tag します。
+

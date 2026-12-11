@@ -28,7 +28,8 @@ type ToolUse struct {
 
 // TurnResult はターン 1 回の計測に要る項目。engine 固有の値は持たない。
 type TurnResult struct {
-	// UsageKnown は token 数が分かっているか。false なら token 数と TotalCostUSD は意味を持たない。
+	// UsageKnown は token 数が分かっているか。false なら token 数 3 種は意味を持たない。
+	// TotalCostUSD は別で、nil なら不明 (UsageKnown が false でも cost だけ分かるターンがある)。
 	UsageKnown           bool
 	InputTokens          int
 	OutputTokens         int
