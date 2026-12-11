@@ -52,9 +52,10 @@ func TestObserver_RootAndToolSpans(t *testing.T) {
 	}
 	var root, tool tracetest.SpanStub
 	for _, s := range spans {
-		if s.Name == "bridge_test.send_message" {
+		switch s.Name {
+		case "bridge_test.send_message":
 			root = s
-		} else if s.Name == "tool.shell" {
+		case "tool.shell":
 			tool = s
 		}
 	}
