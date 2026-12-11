@@ -14,6 +14,10 @@ Until `v1.0.0`, breaking changes between minor versions are possible. Each relea
 
 `mark_as_read` の `newly_marked` を返す。hub が返さない版なら `NewlyMarked` は nil。`MarkAsRead` の signature と動作は変わらない。
 
+### Added — Go SDK: `go/bridge` 段 2a (agent-hub-sdk#99)
+
+`go/bridge` に `CursorPos`・`LoadCursor`/`SaveCursor` (timestamp cursor)、`DeliveryMode`・`ResolveDelivery` (push/pull の選択。既定は呼び出し側が渡す)、leftover (`NewEngineRunID`・`ReapLeftovers` 等)、detach の systemd scope 移動 (`EnterDetachScope`・`DescribeDetachScope`) を追加。bridge-codex2 から移した (動作は同じ)。
+
 ## [0.10.1] — 2026-09-20
 
 ### Fixed — Go SDK: unmarshal エラーの生 payload を truncate (issue #64) P1
