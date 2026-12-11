@@ -18,6 +18,9 @@ import (
 )
 
 // ToolUse は tool 呼び出し 1 件の記録 (child span 用)。end まで観測できたものだけを入れる。
+//
+// Args は計測にそのまま出る (otel では tool.args.* 属性)。bridge は、本文・token などの秘匿値を
+// 除いた (sanitize 済みの) 許可した key の値だけを入れること。SDK は加工しない。
 type ToolUse struct {
 	Name    string
 	Args    map[string]string
