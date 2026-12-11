@@ -114,3 +114,34 @@ jobs:
         uses: golangci/golangci-lint-action@v6
         with:
           working-directory: go
+
+  # go/bridge/otel は別 module (SDK の go module は require 0 件を保つため)。
+  # go/ での `go test ./...` は入れ子の module に下りないので、ここで別に検査する (sdk#99)。
+  go-otel:
+    name: Go otel module
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go/bridge/otel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: go/bridge/otel/go.sum
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race ./...
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          working-directory: go/bridge/otel
