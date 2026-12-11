@@ -75,8 +75,8 @@ func TestThreadContextChain(t *testing.T) {
 	if res.Outcome != ThreadOutcomeAttached || res.Attached != 2 || res.Earlier != 2 {
 		t.Fatalf("got outcome=%s attached=%d earlier=%d", res.Outcome, res.Attached, res.Earlier)
 	}
-	if f.limit != threadFetchLimit {
-		t.Errorf("get_thread limit = %d, want %d", f.limit, threadFetchLimit)
+	if f.limit != ThreadFetchLimit {
+		t.Errorf("get_thread limit = %d, want %d", f.limit, ThreadFetchLimit)
 	}
 	ia, ib := strings.Index(res.Text, "BODY-A"), strings.Index(res.Text, "BODY-B")
 	if ia < 0 || ib < 0 || ia > ib {
@@ -212,22 +212,22 @@ func TestFetchThreadContextLog(t *testing.T) {
 
 // TestResolveThreadContextConfig: 上限の env 解決。不正値は起動エラー。
 func TestResolveThreadContextConfig(t *testing.T) {
-	t.Setenv(threadMaxMessagesEnv, "")
-	t.Setenv(threadMaxCharsEnv, "")
+	t.Setenv(ThreadMaxMessagesEnv, "")
+	t.Setenv(ThreadMaxCharsEnv, "")
 	got, err := ResolveThreadContextConfig()
-	if err != nil || got != (ThreadContextConfig{MaxMessages: defaultThreadMaxMessages, MaxChars: defaultThreadMaxChars}) {
+	if err != nil || got != (ThreadContextConfig{MaxMessages: DefaultThreadMaxMessages, MaxChars: DefaultThreadMaxChars}) {
 		t.Fatalf("defaults: got %+v err %v", got, err)
 	}
-	t.Setenv(threadMaxMessagesEnv, "3")
-	t.Setenv(threadMaxCharsEnv, "100")
+	t.Setenv(ThreadMaxMessagesEnv, "3")
+	t.Setenv(ThreadMaxCharsEnv, "100")
 	got, err = ResolveThreadContextConfig()
 	if err != nil || got != (ThreadContextConfig{MaxMessages: 3, MaxChars: 100}) {
 		t.Fatalf("set: got %+v err %v", got, err)
 	}
 	for _, bad := range []string{"0", "-1", "x"} {
-		t.Setenv(threadMaxMessagesEnv, bad)
+		t.Setenv(ThreadMaxMessagesEnv, bad)
 		if _, err := ResolveThreadContextConfig(); err == nil {
-			t.Errorf("%s=%q: want error", threadMaxMessagesEnv, bad)
+			t.Errorf("%s=%q: want error", ThreadMaxMessagesEnv, bad)
 		}
 	}
 }

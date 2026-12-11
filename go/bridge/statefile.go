@@ -19,8 +19,8 @@ import (
 	"strings"
 )
 
-// stateKeySep は記録ファイル・ディレクトリ名で tenant と user をつなぐ区切り。
-const stateKeySep = "__"
+// StateKeySep は記録ファイル・ディレクトリ名で tenant と user をつなぐ区切り。
+const StateKeySep = "__"
 
 // preTenantSuffix は移行元の旧ファイル・ディレクトリに付ける suffix。
 const preTenantSuffix = ".pre-tenant"
@@ -30,7 +30,7 @@ func StateKey(tenant, user string) string {
 	if tenant == "" {
 		return user
 	}
-	return tenant + stateKeySep + user
+	return tenant + StateKeySep + user
 }
 
 // ValidateTenantForFileName は tenant がファイル・ディレクトリ名の一部として使えるかを確認する。

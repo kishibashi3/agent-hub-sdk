@@ -34,19 +34,19 @@ import (
 )
 
 const (
-	// threadMaxMessagesEnv は添える便数の上限を変える env 名 (bridge-codex2 と同じ)。
-	threadMaxMessagesEnv = "AGENT_HUB_THREAD_MAX_MESSAGES"
-	// threadMaxCharsEnv は添える本文の合計文字数 (rune 数) の上限を変える env 名 (bridge-codex2 と同じ)。
-	threadMaxCharsEnv = "AGENT_HUB_THREAD_MAX_CHARS"
+	// ThreadMaxMessagesEnv は添える便数の上限を変える env 名 (bridge-codex2 と同じ)。
+	ThreadMaxMessagesEnv = "AGENT_HUB_THREAD_MAX_MESSAGES"
+	// ThreadMaxCharsEnv は添える本文の合計文字数 (rune 数) の上限を変える env 名 (bridge-codex2 と同じ)。
+	ThreadMaxCharsEnv = "AGENT_HUB_THREAD_MAX_CHARS"
 
-	defaultThreadMaxMessages = 10
-	defaultThreadMaxChars    = 8000
+	DefaultThreadMaxMessages = 10
+	DefaultThreadMaxChars    = 8000
 
-	// threadFetchLimit は get_thread に渡す limit (root を除く返信の件数)。server の上限 500。
+	// ThreadFetchLimit は get_thread に渡す limit (root を除く返信の件数)。server の上限 500。
 	// server は古い順に limit 件を返すので、上限は bridge 側で新しい側から掛ける。
-	threadFetchLimit = 500
-	// threadFetchTimeout は get_thread 1 回の待ち時間。超えたら添えずに処理する。
-	threadFetchTimeout = 10 * time.Second
+	ThreadFetchLimit = 500
+	// ThreadFetchTimeout は get_thread 1 回の待ち時間。超えたら添えずに処理する。
+	ThreadFetchTimeout = 10 * time.Second
 )
 
 // ThreadContextConfig は段 2 で添える量の上限。
@@ -58,11 +58,11 @@ type ThreadContextConfig struct {
 // ResolveThreadContextConfig は上限の env を解決する。未指定・空なら既定値。
 // 1 未満や数値でない値は起動エラーにする (黙って既定値にしない)。
 func ResolveThreadContextConfig() (ThreadContextConfig, error) {
-	maxMsgs, err := positiveIntEnv(threadMaxMessagesEnv, defaultThreadMaxMessages)
+	maxMsgs, err := positiveIntEnv(ThreadMaxMessagesEnv, DefaultThreadMaxMessages)
 	if err != nil {
 		return ThreadContextConfig{}, err
 	}
-	maxChars, err := positiveIntEnv(threadMaxCharsEnv, defaultThreadMaxChars)
+	maxChars, err := positiveIntEnv(ThreadMaxCharsEnv, DefaultThreadMaxChars)
 	if err != nil {
 		return ThreadContextConfig{}, err
 	}
@@ -85,7 +85,7 @@ func positiveIntEnv(name string, def int) (int, error) {
 func LogThreadContextConfig(cfg ThreadContextConfig) {
 	slog.Info("thread context config",
 		"max_messages", cfg.MaxMessages, "max_chars", cfg.MaxChars,
-		"env_max_messages", threadMaxMessagesEnv, "env_max_chars", threadMaxCharsEnv)
+		"env_max_messages", ThreadMaxMessagesEnv, "env_max_chars", ThreadMaxCharsEnv)
 }
 
 // ThreadFetcher は get_thread を呼ぶ口 (*agenthub.Client が満たす。テストで差し替える)。
@@ -143,9 +143,9 @@ func BuildThreadContext(ctx context.Context, f ThreadFetcher, msg agenthub.Messa
 		return ThreadContextResult{Outcome: ThreadOutcomeNoChain, Reason: "caused_by is empty"}
 	}
 
-	fctx, cancel := context.WithTimeout(ctx, threadFetchTimeout)
+	fctx, cancel := context.WithTimeout(ctx, ThreadFetchTimeout)
 	defer cancel()
-	th, err := f.GetThread(fctx, msg.ID, threadFetchLimit)
+	th, err := f.GetThread(fctx, msg.ID, ThreadFetchLimit)
 	if err != nil {
 		return ThreadContextResult{Outcome: ThreadOutcomeSkipped, Reason: Truncate(err.Error(), 300)}
 	}
@@ -163,7 +163,7 @@ func BuildThreadContext(ctx context.Context, f ThreadFetcher, msg agenthub.Messa
 		// 古い側を添えることはしない (上限を超える鎖で直近だけを添える、の約束を守る)。
 		return ThreadContextResult{
 			Outcome: ThreadOutcomeSkipped,
-			Reason:  fmt.Sprintf("message not in get_thread result (thread longer than %d replies?)", threadFetchLimit),
+			Reason:  fmt.Sprintf("message not in get_thread result (thread longer than %d replies?)", ThreadFetchLimit),
 			Earlier: len(th.Messages),
 		}
 	}
