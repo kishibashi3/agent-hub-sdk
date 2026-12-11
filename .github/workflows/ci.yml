@@ -141,7 +141,10 @@ jobs:
       - name: Test
         run: go test -race ./...
 
+      # otel v1.44 は go >= 1.25 を要求する。v6 が入れる golangci-lint v1.64 は go1.24 製で、
+      # go 1.25 の module を読めないので、この job だけ v2 系 (action v7) を使う。
       - name: Lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@v7
         with:
+          version: latest
           working-directory: go/bridge/otel
