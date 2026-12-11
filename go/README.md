@@ -183,3 +183,15 @@ obs := otel.NewFromEnv(otel.Config{
 defer obs.Shutdown()
 // obs satisfies bridge.TurnObserver. Without AGENT_HUB_TELEMETRY_URL it does nothing (opt-in).
 ```
+
+## Requirements
+
+- Go 1.24+
+- The core module (`go/go.mod`) uses the standard library only (no external dependencies).
+  The separate `go/bridge/otel` module requires Go 1.25+ and OpenTelemetry.
+
+## Related
+
+- [agent-hub server](https://github.com/kishibashi3/agent-hub)
+- [Python SDK](../python/)
+- [TypeScript SDK](../js/)

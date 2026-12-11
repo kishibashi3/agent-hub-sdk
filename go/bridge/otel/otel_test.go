@@ -2,6 +2,7 @@ package otel
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -122,4 +123,19 @@ func TestObserver_Disabled_IsNoop(t *testing.T) {
 	var nilObs *Observer
 	nilObs.TurnFinished(ctx, agenthub.Message{ID: testMsgID}, bridge.TurnResult{}, nil)
 	nilObs.Shutdown()
+}
+
+// engine の呼び出しが失敗したターン (err != nil) は、IsError が立っていなくても Error status になる。
+func TestObserver_TurnError_IsErrorStatus(t *testing.T) {
+	o, exp := newTestObserver(t)
+	o.TurnFinished(context.Background(), agenthub.Message{ID: testMsgID}, bridge.TurnResult{}, errors.New("engine crashed"))
+	root := exp.GetSpans()[0]
+	if root.Status.Code.String() != "Error" || root.Status.Description != "test result error" {
+		t.Errorf("status = %+v", root.Status)
+	}
+	exp.Reset()
+	o.TurnFinished(context.Background(), agenthub.Message{ID: testMsgID}, bridge.TurnResult{}, nil)
+	if got := exp.GetSpans()[0].Status.Code.String(); got != "Ok" {
+		t.Errorf("status without error = %s", got)
+	}
 }

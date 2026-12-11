@@ -48,7 +48,8 @@ type Config struct {
 	SpanName string
 	// GenAISystem は gen_ai.system の値 (例: "openai"・"anthropic")。
 	GenAISystem string
-	// RequestModel は要求したモデル名。空なら TurnResult.Model、それも空なら DefaultModel。
+	// RequestModel は要求したモデル名。モデル名は TurnResult.Model (実応答モデル) を最優先し、
+	// それが空なら RequestModel、それも空なら DefaultModel を使う。
 	RequestModel string
 	// DefaultModel はどちらも空のときのモデル名 (例: "codex-default")。
 	DefaultModel string
@@ -116,7 +117,10 @@ func (o *Observer) TurnStarted(ctx context.Context, _ agenthub.Message) context.
 }
 
 // TurnFinished は root span と tool の child span を出す。失敗しても bridge は止めない。
-func (o *Observer) TurnFinished(_ context.Context, msg agenthub.Message, r bridge.TurnResult, _ error) {
+//
+// tool span の `tool.args.*` には r.ToolUses[].Args をそのまま出す。呼び出し側 (bridge) が、
+// 本文・token などの秘匿値を除いた (sanitize 済みの) 値だけを渡すこと。この package は加工しない。
+func (o *Observer) TurnFinished(_ context.Context, msg agenthub.Message, r bridge.TurnResult, turnErr error) {
 	if o == nil || o.tracer == nil {
 		return
 	}
@@ -168,7 +172,8 @@ func (o *Observer) TurnFinished(_ context.Context, msg agenthub.Message, r bridg
 		attrs = append(attrs, attribute.Float64("gen_ai.usage.cost_usd", *r.TotalCostUSD))
 	}
 	span.SetAttributes(attrs...)
-	if r.IsError {
+	// engine の呼び出し自体が失敗したターン (turnErr != nil) も、r.IsError と同じく Error にする。
+	if r.IsError || turnErr != nil {
 		span.SetStatus(codes.Error, o.cfg.ErrorStatus)
 	} else {
 		span.SetStatus(codes.Ok, "")
