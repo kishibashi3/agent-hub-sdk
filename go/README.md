@@ -144,6 +144,15 @@ should also run on the RPC goroutine, in that order. `Initialize` starts a new s
 so you must call `SubscribeInbox` again. If you skip it, no error is returned but pushes
 stop arriving.
 
+## `go/bridge` (bridge layer)
+
+Package `github.com/kishibashi3/agent-hub-sdk/go/bridge` holds the engine-independent
+semantics shared by agent-hub bridges (claim / `newly_marked`, journal, state-file naming,
+thread-context stage, process-tree handling). It uses only the public API of package
+`agenthub`; the core does not know about it.
+
+**`go/bridge` may change incompatibly while the SDK is v0.** Pin the SDK version by tag.
+
 ## Requirements
 
 - Go 1.22+

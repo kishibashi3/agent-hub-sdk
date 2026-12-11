@@ -6,6 +6,10 @@ Until `v1.0.0`, breaking changes between minor versions are possible. Each relea
 
 ## [Unreleased]
 
+### Added — Go SDK: `go/bridge` 段 1 (agent-hub-sdk#99)
+
+橋の層 `go/bridge` を新設。段 1 は葉の部品: `ClaimForWake`・`Journal`・`StateKey`/`MigrateStateFiles`・`ThreadContextConfig`/`FetchThreadContext`・`ContextStage`・`StartProcess`/`KillProcessTree`・`Truncate`。bridge-codex2 から移した (動作は同じ)。核の `agenthub` は変えない。v0 の間は API が変わりうる。
+
 ### Added — Go SDK: `MarkAsReadResult`
 
 `mark_as_read` の `newly_marked` を返す。hub が返さない版なら `NewlyMarked` は nil。`MarkAsRead` の signature と動作は変わらない。
